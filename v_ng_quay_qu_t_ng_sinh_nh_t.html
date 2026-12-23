@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>QUÀ TẶNG SINH NHẬT - Vòng Quay Tri Ân</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Be Vietnam Pro -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #fff9ec 0%, #fef3dc 45%, #fde8c4 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Subtle festive background pattern */
+        .bg-sparkles {
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(245, 158, 11, 0.12) 0%, transparent 25%),
+                radial-gradient(circle at 85% 15%, rgba(236, 72, 153, 0.1) 0%, transparent 25%),
+                radial-gradient(circle at 80% 85%, rgba(59, 130, 246, 0.1) 0%, transparent 30%),
+                radial-gradient(circle at 10% 80%, rgba(16, 185, 129, 0.1) 0%, transparent 25%);
+        }
+
+        /* Wheel container shadow & glow */
+        .wheel-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 390px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+            filter: drop-shadow(0 18px 32px rgba(146, 64, 14, 0.22));
+        }
+
+        #wheelCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* Pointer at top center */
+        .wheel-pointer {
+            position: absolute;
+            top: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+            pointer-events: none;
+            transition: transform 0.08s ease;
+        }
+
+        .wheel-pointer.tick {
+            transform: translateX(-50%) rotate(-12deg);
+        }
+
+        /* Center HPBD button */
+        .center-hub {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ffffff 0%, #fef3c7 100%);
+            border: 4px solid #d97706;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 15px;
+            letter-spacing: 0.5px;
+            color: #b45309;
+            cursor: pointer;
+            z-index: 15;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            user-select: none;
+        }
+
+        .center-hub:hover:not(:disabled) {
+            transform: translate(-50%, -50%) scale(1.06);
+        }
+
+        .center-hub:active:not(:disabled) {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        .center-hub:disabled {
+            cursor: not-allowed;
+            opacity: 0.85;
+        }
+
+        /* Primary Spin Button */
+        .btn-spin {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+            box-shadow: 0 10px 22px -4px rgba(217, 119, 6, 0.55), inset 0 2px 2px rgba(255, 255, 255, 0.4);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .btn-spin:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 14px 26px -4px rgba(217, 119, 6, 0.65), inset 0 2px 2px rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-spin:active:not(:disabled) {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .btn-spin:disabled {
+            background: linear-gradient(135deg, #cbd5e1 0%, #94a3b8 100%);
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Confetti Canvas */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        /* Modal entrance animation */
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.85) translateY(16px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-sparkles text-slate-800 flex flex-col justify-between min-h-screen relative">
+
+    <!-- Confetti Overlay Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Sound Toggle Button (Top Right) -->
+    <div class="fixed top-3 right-3 z-30">
+        <button id="soundToggleBtn" type="button" aria-label="Bật/tắt âm thanh"
+            class="flex items-center gap-1.5 bg-white/85 backdrop-blur-md border border-amber-200/80 text-amber-800 px-3 py-2 rounded-full shadow-sm hover:bg-white transition text-xs font-semibold">
+            <span id="soundIconOn">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+            </span>
+            <span id="soundIconOff" class="hidden">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </span>
+            <span id="soundLabel" class="hidden sm:inline">Âm thanh</span>
+        </button>
+    </div>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-lg mx-auto px-4 pt-8 pb-6 flex-1 flex flex-col items-center justify-center">
+
+        <!-- Header Branding -->
+        <header class="text-center mb-6">
+            <div class="inline-flex items-center gap-1.5 bg-amber-100/90 border border-amber-300/80 text-amber-800 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3 shadow-sm animate-float">
+                <span>🎂</span>
+                <span>Happy Birthday</span>
+                <span>🎉</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-700 via-amber-600 to-rose-600 drop-shadow-sm">
+                QUÀ TẶNG SINH NHẬT
+            </h1>
+            <p id="headerSubtitle" class="mt-2 text-sm sm:text-base text-slate-600 font-medium max-w-md mx-auto leading-relaxed">
+                Chúc mừng sinh nhật Quý khách! Bấm vào vòng quay để nhận quà tri ân
+            </p>
+        </header>
+
+        <!-- Persistent Result Card (Shown when user has already spun) -->
+        <section id="claimedCard" class="hidden w-full mb-6 bg-white/95 backdrop-blur-md border-2 border-amber-300 rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-rose-500 to-amber-400"></div>
+            <div class="flex flex-col items-center text-center">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mb-3 shadow-inner">
+                    🎁
+                </div>
+                <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-wide mb-2">
+                    ✓ Đã nhận quà
+                </span>
+                <p class="text-xs sm:text-sm text-slate-500 font-medium">
+                    Phần quà sinh nhật dành tặng Quý khách:
+                </p>
+                <h2 id="claimedPrizeName" class="mt-1.5 text-xl sm:text-2xl font-extrabold text-amber-700 bg-amber-50 border border-amber-200/80 px-4 py-2.5 rounded-2xl w-full">
+                    --
+                </h2>
+
+                <!-- Metadata Box -->
+                <div class="mt-4 w-full grid grid-cols-2 gap-2.5 text-left">
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 font-semibold uppercase">Thời gian quay</div>
+                        <div id="claimedTime" class="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">--</div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 font-semibold uppercase">Mã xác nhận</div>
+                        <div id="claimedCode" class="text-xs sm:text-sm font-extrabold text-rose-600 tracking-wider mt-0.5">--</div>
+                    </div>
+                </div>
+
+                <!-- Screenshot Reminder -->
+                <div class="mt-4 w-full bg-amber-50/90 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5 text-left">
+                    <span class="text-lg leading-none mt-0.5">📸</span>
+                    <p class="text-xs sm:text-sm text-amber-900 font-medium leading-snug">
+                        Vui lòng chụp màn hình này gửi lại cho chúng tôi để nhận quà nhé!
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Lucky Wheel Section -->
+        <section id="wheelSection" class="w-full flex flex-col items-center">
+            <div class="wheel-wrapper">
+                <!-- Top Pointer -->
+                <div id="wheelPointer" class="wheel-pointer">
+                    <svg width="38" height="44" viewBox="0 0 38 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M19 43L4.5 14C2.5 10 5.4 5 10 5H28C32.6 5 35.5 10 33.5 14L19 43Z" fill="#E11D48" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
+                        <circle cx="19" cy="14" r="4.5" fill="#FEF08A"/>
+                    </svg>
+                </div>
+
+                <!-- Wheel Canvas -->
+                <canvas id="wheelCanvas"></canvas>
+
+                <!-- Center Hub Button -->
+                <button id="centerHubBtn" type="button" class="center-hub" aria-label="Quay ngay">
+                    HPBD
+                </button>
+            </div>
+
+            <!-- Action Button -->
+            <div class="mt-7 w-full max-w-xs">
+                <button id="spinBtn" type="button"
+                    class="btn-spin w-full py-4 px-6 rounded-2xl text-white font-extrabold text-base sm:text-lg tracking-wide flex items-center justify-center gap-2">
+                    <span>🎯</span>
+                    <span id="spinBtnText">QUAY NGAY</span>
+                </button>
+                <p id="spinHint" class="text-center text-xs text-slate-500 mt-2.5 font-medium">
+                    Mỗi Quý khách có 01 lượt quay quà tặng sinh nhật duy nhất
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Discreet Footer with Admin Reset -->
+    <footer class="w-full py-4 px-4 text-center">
+        <div class="flex items-center justify-center gap-2 text-[11px] text-slate-400">
+            <span>Tri ân khách hàng thân thiết</span>
+            <span>•</span>
+            <button id="adminBtn" type="button" class="hover:text-slate-600 underline underline-offset-2 transition">
+                Quản trị
+            </button>
+        </div>
+    </footer>
+
+    <!-- Result Popup Modal -->
+    <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="animate-pop-in bg-white w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border-2 border-amber-300 relative overflow-hidden text-center">
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-amber-400 via-rose-500 to-amber-400"></div>
+
+            <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-amber-100 to-rose-100 flex items-center justify-center text-3xl mb-4 shadow-inner">
+                🎉
+            </div>
+
+            <h3 class="text-base sm:text-lg font-bold text-slate-700 leading-snug">
+                Chúc mừng sinh nhật! Phần quà dành tặng Quý khách là:
+            </h3>
+
+            <div id="modalPrizeName" class="mt-4 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 border-2 border-amber-300 text-xl sm:text-2xl font-black text-amber-700 shadow-sm">
+                --
+            </div>
+
+            <!-- Details -->
+            <div class="mt-4 grid grid-cols-2 gap-2.5 text-left">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div class="text-[11px] text-slate-400 font-semibold uppercase">Thời gian quay</div>
+                    <div id="modalTime" class="text-xs sm:text-sm font-bold text-slate-700 mt-0.5">--</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div class="text-[11px] text-slate-400 font-semibold uppercase">Mã xác nhận</div>
+                    <div id="modalCode" class="text-xs sm:text-sm font-extrabold text-rose-600 tracking-wider mt-0.5">--</div>
+                </div>
+            </div>
+
+            <!-- Screenshot Reminder -->
+            <div class="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5 text-left">
+                <span class="text-lg leading-none mt-0.5">📸</span>
+                <p class="text-xs sm:text-sm text-amber-900 font-medium leading-snug">
+                    Vui lòng chụp màn hình này gửi lại cho chúng tôi để nhận quà nhé!
+                </p>
+            </div>
+
+            <button id="closeResultModalBtn" type="button"
+                class="mt-5 w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm sm:text-base transition shadow-md">
+                Đóng
+            </button>
+        </div>
+    </div>
+
+    <!-- Custom Admin PIN Modal (No native prompt/alert) -->
+    <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="animate-pop-in bg-white w-full max-w-xs rounded-2xl p-5 shadow-2xl border border-slate-200">
+            <h3 class="text-base font-bold text-slate-800">Quản trị - Đặt lại lượt quay</h3>
+            <p class="text-xs text-slate-500 mt-1">Nhập mã PIN quản trị để xóa dữ liệu quay trên thiết bị này (dùng để kiểm thử).</p>
+
+            <input id="adminPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Nhập mã PIN..."
+                class="mt-3.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none text-sm font-semibold tracking-widest text-center">
+
+            <p id="adminPinError" class="hidden mt-2 text-xs font-medium text-rose-600 text-center">
+                Mã PIN không đúng. Vui lòng thử lại.
+            </p>
+
+            <div class="mt-4 flex gap-2">
+                <button id="cancelAdminBtn" type="button"
+                    class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition">
+                    Hủy
+                </button>
+                <button id="confirmAdminBtn" type="button"
+                    class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs sm:text-sm transition">
+                    Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ==========================================
+            // 1. CONFIGURATION & CONSTANTS
+            // ==========================================
+            const STORAGE_KEY = 'hpbd_lucky_wheel_result_v1';
+            const ADMIN_PIN = '1234';
+
+            const PRIZES = [
+                { label: '10 vỉ mũi khoan vàng', color: '#2563EB', textColor: '#FFFFFF' },
+                { label: '1 bộ MC tự buộc',      color: '#059669', textColor: '#FFFFFF' },
+                { label: '2 hộp File máy',       color: '#D97706', textColor: '#FFFFFF' },
+                { label: 'Bộ Driver + Vis',      color: '#7C3AED', textColor: '#FFFFFF' },
+                { label: '10 vỉ mũi khoan bạc',  color: '#DB2777', textColor: '#FFFFFF' },
+                { label: '2 bộ MC Rainbow',      color: '#EA580C', textColor: '#FFFFFF' }
+            ];
+
+            const NUM_SLICES = PRIZES.length;
+            const SLICE_ANGLE = (2 * Math.PI) / NUM_SLICES;
+
+            // ==========================================
+            // 2. DOM ELEMENTS
+            // ==========================================
+            const wheelCanvas = document.getElementById('wheelCanvas');
+            const ctx = wheelCanvas.getContext('2d');
+            const wheelPointer = document.getElementById('wheelPointer');
+            const centerHubBtn = document.getElementById('centerHubBtn');
+            const spinBtn = document.getElementById('spinBtn');
+            const spinBtnText = document.getElementById('spinBtnText');
+            const spinHint = document.getElementById('spinHint');
+            const headerSubtitle = document.getElementById('headerSubtitle');
+
+            const claimedCard = document.getElementById('claimedCard');
+            const claimedPrizeName = document.getElementById('claimedPrizeName');
+            const claimedTime = document.getElementById('claimedTime');
+            const claimedCode = document.getElementById('claimedCode');
+
+            const resultModal = document.getElementById('resultModal');
+            const modalPrizeName = document.getElementById('modalPrizeName');
+            const modalTime = document.getElementById('modalTime');
+            const modalCode = document.getElementById('modalCode');
+            const closeResultModalBtn = document.getElementById('closeResultModalBtn');
+
+            const soundToggleBtn = document.getElementById('soundToggleBtn');
+            const soundIconOn = document.getElementById('soundIconOn');
+            const soundIconOff = document.getElementById('soundIconOff');
+
+            const adminBtn = document.getElementById('adminBtn');
+            const adminModal = document.getElementById('adminModal');
+            const adminPinInput = document.getElementById('adminPinInput');
+            const adminPinError = document.getElementById('adminPinError');
+            const cancelAdminBtn = document.getElementById('cancelAdminBtn');
+            const confirmAdminBtn = document.getElementById('confirmAdminBtn');
+
+            const confettiCanvas = document.getElementById('confettiCanvas');
+            const confettiCtx = confettiCanvas.getContext('2d');
+
+            // ==========================================
+            // 3. STATE
+            // ==========================================
+            let currentRotation = 0; // radians
+            let isSpinning = false;
+            let hasSpun = false;
+            let soundEnabled = true;
+            let audioCtx = null;
+            let lastTickSlice = -1;
+
+            // ==========================================
+            // 4. WEB AUDIO API (SYNTHESIZED SOUNDS)
+            // ==========================================
+            function initAudio() {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) {
+                        audioCtx = new AudioContextClass();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+
+            function playTickSound() {
+                if (!soundEnabled || !audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(680, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.045);
+
+                    gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.05);
+                } catch (e) {
+                    // Ignore audio errors on restricted devices
+                }
+            }
+
+            function playWinChime() {
+                if (!soundEnabled || !audioCtx) return;
+                try {
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                    notes.forEach((freq, idx) => {
+                        const startTime = audioCtx.currentTime + idx * 0.11;
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, startTime);
+
+                        gain.gain.setValueAtTime(0.001, startTime);
+                        gain.gain.linearRampToValueAtTime(0.2, startTime + 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.55);
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(startTime);
+                        osc.stop(startTime + 0.6);
+                    });
+                } catch (e) {
+                    // Ignore audio errors
+                }
+            }
+
+            soundToggleBtn.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundIconOn.classList.toggle('hidden', !soundEnabled);
+                soundIconOff.classList.toggle('hidden', soundEnabled);
+            });
+
+            // ==========================================
+            // 5. CANVAS WHEEL RENDERING
+            // ==========================================
+            function resizeCanvas() {
+                const rect = wheelCanvas.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                wheelCanvas.width = rect.width * dpr;
+                wheelCanvas.height = rect.height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                drawWheel();
+            }
+
+            // Helper to wrap text neatly inside each slice
+            function wrapTextLines(text, maxWidth, font) {
+                ctx.font = font;
+                const words = text.split(' ');
+                const lines = [];
+                let currentLine = words[0];
+
+                for (let i = 1; i < words.length; i++) {
+                    const testLine = currentLine + ' ' + words[i];
+                    if (ctx.measureText(testLine).width <= maxWidth) {
+                        currentLine = testLine;
+                    } else {
+                        lines.push(currentLine);
+                        currentLine = words[i];
+                    }
+                }
+                lines.push(currentLine);
+                return lines;
+            }
+
+            function drawWheel() {
+                const rect = wheelCanvas.getBoundingClientRect();
+                const size = rect.width;
+                if (!size) return;
+
+                const center = size / 2;
+                const outerRimRadius = center - 4;
+                const wheelRadius = outerRimRadius - 12;
+
+                ctx.clearRect(0, 0, size, size);
+
+                // 1. Outer Gold Rim
+                const rimGrad = ctx.createLinearGradient(0, 0, size, size);
+                rimGrad.addColorStop(0, '#FDE047');
+                rimGrad.addColorStop(0.5, '#D97706');
+                rimGrad.addColorStop(1, '#B45309');
+
+                ctx.beginPath();
+                ctx.arc(center, center, outerRimRadius, 0, 2 * Math.PI);
+                ctx.fillStyle = rimGrad;
+                ctx.fill();
+
+                // Decorative rim bulbs
+                const bulbCount = 18;
+                for (let i = 0; i < bulbCount; i++) {
+                    const angle = (i * 2 * Math.PI) / bulbCount;
+                    const bx = center + Math.cos(angle) * (outerRimRadius - 6);
+                    const by = center + Math.sin(angle) * (outerRimRadius - 6);
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 2.8, 0, 2 * Math.PI);
+                    ctx.fillStyle = i % 2 === 0 ? '#FFFBEB' : '#FEF08A';
+                    ctx.fill();
+                }
+
+                // 2. Slices
+                ctx.save();
+                ctx.translate(center, center);
+                ctx.rotate(currentRotation);
+
+                for (let i = 0; i < NUM_SLICES; i++) {
+                    const startAngle = i * SLICE_ANGLE;
+                    const endAngle = startAngle + SLICE_ANGLE;
+
+                    // Slice fill
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.arc(0, 0, wheelRadius, startAngle, endAngle);
+                    ctx.closePath();
+                    ctx.fillStyle = PRIZES[i].color;
+                    ctx.fill();
+
+                    // Subtle slice border
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.stroke();
+
+                    // Slice text
+                    ctx.save();
+                    const midAngle = startAngle + SLICE_ANGLE / 2;
+                    ctx.rotate(midAngle);
+
+                    const fontSize = Math.max(11, Math.min(14, size * 0.036));
+                    const font = `700 ${fontSize}px "Be Vietnam Pro", sans-serif`;
+                    const maxTextWidth = wheelRadius * 0.56;
+                    const lines = wrapTextLines(PRIZES[i].label, maxTextWidth, font);
+
+                    ctx.font = font;
+                    ctx.fillStyle = PRIZES[i].textColor;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+                    ctx.shadowBlur = 3;
+
+                    const textRadius = wheelRadius * 0.62;
+                    const lineHeight = fontSize * 1.25;
+                    const totalHeight = (lines.length - 1) * lineHeight;
+
+                    lines.forEach((line, lineIdx) => {
+                        const yOffset = -totalHeight / 2 + lineIdx * lineHeight;
+                        ctx.fillText(line, textRadius, yOffset);
+                    });
+
+                    ctx.restore();
+                }
+
+                // Inner subtle shadow ring
+                ctx.beginPath();
+                ctx.arc(0, 0, wheelRadius, 0, 2 * Math.PI);
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.12)';
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            // ==========================================
+            // 6. HELPERS: TIMESTAMP, CODE & STORAGE
+            // ==========================================
+            function formatTimestamp(date) {
+                const pad = (n) => String(n).padStart(2, '0');
+                const hh = pad(date.getHours());
+                const mm = pad(date.getMinutes());
+                const dd = pad(date.getDate());
+                const mo = pad(date.getMonth() + 1);
+                const yyyy = date.getFullYear();
+                return `${hh}:${mm} - ${dd}/${mo}/${yyyy}`;
+            }
+
+            function generateVerificationCode() {
+                const num = Math.floor(1000 + Math.random() * 9000);
+                return `HPBD-${num}`;
+            }
+
+            function saveResult(data) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                } catch (e) {
+                    // Fallback if storage is blocked
+                }
+            }
+
+            function loadResult() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed.prizeIndex === 'number' && parsed.prizeName) {
+                        return parsed;
+                    }
+                } catch (e) {
+                    return null;
+                }
+                return null;
+            }
+
+            // ==========================================
+            // 7. SPIN LOGIC & ANIMATION
+            // ==========================================
+            function getSliceIndexAtPointer(rotation) {
+                // Top pointer is at 3 * Math.PI / 2 (270 deg)
+                const pointerAngle = (3 * Math.PI) / 2;
+                let normalized = (pointerAngle - rotation) % (2 * Math.PI);
+                if (normalized < 0) normalized += 2 * Math.PI;
+                return Math.floor(normalized / SLICE_ANGLE) % NUM_SLICES;
+            }
+
+            function triggerPointerTick() {
+                wheelPointer.classList.add('tick');
+                setTimeout(() => wheelPointer.classList.remove('tick'), 75);
+                playTickSound();
+            }
+
+            function startSpin() {
+                if (isSpinning || hasSpun) return;
+
+                initAudio();
+                isSpinning = true;
+                hasSpun = true;
+
+                // Disable controls immediately
+                spinBtn.disabled = true;
+                centerHubBtn.disabled = true;
+                spinBtnText.textContent = 'ĐANG QUAY...';
+
+                // 1. Pre-determine winning slice & lock immediately in localStorage
+                //    (Prevents mid-spin refresh cheating)
+                const winIndex = Math.floor(Math.random() * NUM_SLICES);
+                const resultData = {
+                    prizeIndex: winIndex,
+                    prizeName: PRIZES[winIndex].label,
+                    timestamp: formatTimestamp(new Date()),
+                    code: generateVerificationCode()
+                };
+                saveResult(resultData);
+
+                // 2. Calculate exact target rotation so winIndex lands under top pointer (3*PI/2)
+                const jitter = (Math.random() - 0.5) * 0.65; // Safe offset inside slice
+                const sliceCenterAngle = (winIndex + 0.5 + jitter) * SLICE_ANGLE;
+                let targetMod = ((3 * Math.PI) / 2 - sliceCenterAngle) % (2 * Math.PI);
+                if (targetMod < 0) targetMod += 2 * Math.PI;
+
+                const startRotation = currentRotation;
+                const startMod = startRotation % (2 * Math.PI);
+                let deltaMod = targetMod - startMod;
+                if (deltaMod < 0) deltaMod += 2 * Math.PI;
+
+                const fullSpins = 7 * 2 * Math.PI; // 7 full rotations
+                const totalDelta = fullSpins + deltaMod;
+                const duration = 4800; // 4.8 seconds
+                const startTime = performance.now();
+                lastTickSlice = getSliceIndexAtPointer(currentRotation);
+
+                // Smooth quart-out easing
+                function easeOutQuart(t) {
+                    return 1 - Math.pow(1 - t, 4);
+                }
+
+                function animate(now) {
+                    const elapsed = now - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const eased = easeOutQuart(progress);
+
+                    currentRotation = startRotation + totalDelta * eased;
+                    drawWheel();
+
+                    // Tick sound & pointer bounce whenever slice changes under pointer
+                    const currentSlice = getSliceIndexAtPointer(currentRotation);
+                    if (currentSlice !== lastTickSlice) {
+                        lastTickSlice = currentSlice;
+                        triggerPointerTick();
+                    }
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        isSpinning = false;
+                        onSpinComplete(resultData);
+                    }
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            function onSpinComplete(resultData) {
+                playWinChime();
+                launchConfetti();
+                applyLockedUI(resultData, false);
+                showResultModal(resultData);
+            }
+
+            // ==========================================
+            // 8. UI STATE MANAGEMENT
+            // ==========================================
+            function applyLockedUI(resultData, alignWheelImmediately) {
+                hasSpun = true;
+                spinBtn.disabled = true;
+                centerHubBtn.disabled = true;
+                spinBtnText.textContent = 'ĐÃ SỬ DỤNG LƯỢT QUAY';
+                spinHint.textContent = 'Cảm ơn Quý khách đã tham gia chương trình quà tặng sinh nhật!';
+                headerSubtitle.textContent = 'Chúc mừng sinh nhật Quý khách! Dưới đây là phần quà tri ân của bạn';
+
+                // Populate persistent card
+                claimedPrizeName.textContent = resultData.prizeName;
+                claimedTime.textContent = resultData.timestamp;
+                claimedCode.textContent = resultData.code;
+                claimedCard.classList.remove('hidden');
+
+                if (alignWheelImmediately) {
+                    // Align wheel statically to the won slice
+                    const sliceCenterAngle = (resultData.prizeIndex + 0.5) * SLICE_ANGLE;
+                    currentRotation = (3 * Math.PI) / 2 - sliceCenterAngle;
+                    drawWheel();
+                }
+            }
+
+            function showResultModal(resultData) {
+                modalPrizeName.textContent = resultData.prizeName;
+                modalTime.textContent = resultData.timestamp;
+                modalCode.textContent = resultData.code;
+                resultModal.classList.remove('hidden');
+                resultModal.classList.add('flex');
+            }
+
+            function closeResultModal() {
+                resultModal.classList.add('hidden');
+                resultModal.classList.remove('flex');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // ==========================================
+            // 9. CONFETTI EFFECT (LIGHTWEIGHT CANVAS)
+            // ==========================================
+            let confettiParticles = [];
+            let confettiAnimId = null;
+
+            function resizeConfetti() {
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+            }
+
+            function launchConfetti() {
+                resizeConfetti();
+                const colors = ['#F59E0B', '#EC4899', '#3B82F6', '#10B981', '#8B5CF6', '#EF4444'];
+                confettiParticles = [];
+
+                for (let i = 0; i < 110; i++) {
+                    confettiParticles.push({
+                        x: window.innerWidth / 2 + (Math.random() - 0.5) * 160,
+                        y: window.innerHeight * 0.35 + (Math.random() - 0.5) * 60,
+                        vx: (Math.random() - 0.5) * 14,
+                        vy: Math.random() * -12 - 4,
+                        size: Math.random() * 7 + 5,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        rotation: Math.random() * 360,
+                        vRot: (Math.random() - 0.5) * 12,
+                        gravity: 0.28,
+                        opacity: 1
+                    });
+                }
+
+                if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+                animateConfetti();
+            }
+
+            function animateConfetti() {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                let active = false;
+
+                confettiParticles.forEach((p) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.rotation += p.vRot;
+                    if (p.y > confettiCanvas.height * 0.75) {
+                        p.opacity -= 0.025;
+                    }
+
+                    if (p.opacity > 0 && p.y < confettiCanvas.height + 20) {
+                        active = true;
+                        confettiCtx.save();
+                        confettiCtx.globalAlpha = Math.max(0, p.opacity);
+                        confettiCtx.translate(p.x, p.y);
+                        confettiCtx.rotate((p.rotation * Math.PI) / 180);
+                        confettiCtx.fillStyle = p.color;
+                        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                        confettiCtx.restore();
+                    }
+                });
+
+                if (active) {
+                    confettiAnimId = requestAnimationFrame(animateConfetti);
+                } else {
+                    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                }
+            }
+
+            // ==========================================
+            // 10. ADMIN RESET MODAL
+            // ==========================================
+            function openAdminModal() {
+                adminPinInput.value = '';
+                adminPinError.classList.add('hidden');
+                adminModal.classList.remove('hidden');
+                adminModal.classList.add('flex');
+                setTimeout(() => adminPinInput.focus(), 100);
+            }
+
+            function closeAdminModal() {
+                adminModal.classList.add('hidden');
+                adminModal.classList.remove('flex');
+            }
+
+            function handleAdminReset() {
+                if (adminPinInput.value.trim() === ADMIN_PIN) {
+                    try {
+                        localStorage.removeItem(STORAGE_KEY);
+                    } catch (e) {}
+                    closeAdminModal();
+                    // Reset state cleanly without needing hard page reload
+                    hasSpun = false;
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    centerHubBtn.disabled = false;
+                    spinBtnText.textContent = 'QUAY NGAY';
+                    spinHint.textContent = 'Mỗi Quý khách có 01 lượt quay quà tặng sinh nhật duy nhất';
+                    headerSubtitle.textContent = 'Chúc mừng sinh nhật Quý khách! Bấm vào vòng quay để nhận quà tri ân';
+                    claimedCard.classList.add('hidden');
+                    currentRotation = 0;
+                    drawWheel();
+                } else {
+                    adminPinError.classList.remove('hidden');
+                    adminPinInput.select();
+                }
+            }
+
+            // ==========================================
+            // 11. EVENT LISTENERS & INITIALIZATION
+            // ==========================================
+            spinBtn.addEventListener('click', startSpin);
+            centerHubBtn.addEventListener('click', startSpin);
+            wheelCanvas.addEventListener('click', startSpin);
+            closeResultModalBtn.addEventListener('click', closeResultModal);
+
+            adminBtn.addEventListener('click', openAdminModal);
+            cancelAdminBtn.addEventListener('click', closeAdminModal);
+            confirmAdminBtn.addEventListener('click', handleAdminReset);
+            adminPinInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') handleAdminReset();
+            });
+
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                resizeConfetti();
+            });
+
+            window.onload = function () {
+                resizeCanvas();
+                resizeConfetti();
+
+                const saved = loadResult();
+                if (saved) {
+                    applyLockedUI(saved, true);
+                }
+            };
+        })();
+    </script>
+</body>
+</html>
